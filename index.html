@@ -63,6 +63,10 @@ svg{width:min(80vw,40vh);height:auto;overflow:visible;position:relative;z-index:
 .cert{background:#fffaf0;color:#a33a5b;border:3px double #e8a3b9;border-radius:14px;padding:14px 18px;max-width:min(86vw,360px);font-size:15px;line-height:1.5;box-shadow:0 8px 24px #0002;margin:0 auto 14px}
 .ct{font-weight:bold;letter-spacing:.5px;margin-bottom:4px}
 .cn{font-size:34px;line-height:1.1;display:block}
+.meter{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font:600 13px sans-serif;color:var(--ink);opacity:0;transition:opacity 1s;width:min(86vw,360px);z-index:5;pointer-events:none}
+.meter.on{opacity:1}
+.bar{flex:1;height:10px;background:#ffd1dc;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9fbe,#ff5c8a);transition:width .8s}
 </style>
 </head>
 <body>
@@ -78,6 +82,7 @@ svg{width:min(80vw,40vh);height:auto;overflow:visible;position:relative;z-index:
   <pre id="term"></pre>
 </div>
 <div id="ov">
+  <div class="meter" id="meter"><span>Smile meter 😊</span><div class="bar"><i id="mf"></i></div><b id="mp">0%</b></div>
   <svg id="b" viewBox="0 0 400 500" aria-label="Animated bouquet of blossoms"></svg>
   <div class="msg"><h1>Hey <span class="nm">Saima</span> 🌸</h1><p>Rough days happen to everyone, and they never last. Someone thinks you deserve flowers and a big smile today 💗</p></div>
   <div class="fin" id="fin"></div>
@@ -128,8 +133,8 @@ var BR=[['M200 425C195 340 170 260 120 170',7],['M200 425C205 330 215 230 205 12
 var FL=[[120,170,.95],[205,120,.95],[295,175,.95],[70,270,.9],[335,285,.9],[92,222,.8],[165,150,.85],[322,225,.85],[60,335,.8],[262,190,.8],[141,210,.85],[208,169,.8],[275,217,.9],[97,289,.8],[306,301,.85],[173,287,.9],[257,257,.85],[208,278,.8]];
 var BU=[[120,170,100,165],[205,120,190,105],[295,175,312,160],[70,270,50,262],[335,285,356,292],[165,150,150,138]];
 var LV=[[130,235,-30],[190,255,30],[235,215,25],[110,300,-20],[285,290,20],[215,195,-25],[300,260,15]];
-function flower(x,y,s,k,d){
-var g=el('g',{transform:'translate('+x+' '+y+')'});
+function flower(x,y,s,k,d,par){
+var g=el('g',{transform:'translate('+x+' '+y+')'},par);
 var b=el('g',{'class':'bloom'},g);b.style.animationDelay=d+'s';
 var base=rnd()*72,i;
 for(i=0;i<5;i++){
@@ -219,17 +224,44 @@ var Q=[
 {q:'Can I send you a big hug? 🤗',y:'Yes please 🫂',n:['Hugs are free, you know 🥺','Too late, already sent 😝','Nope, wrong button 😜'],r:'Sending the biggest, warmest hug ever. Hold on tight 🫂💗'},
 {q:'Can I tell you something true? 👀',y:'Tell me 🥰',n:['Pleaseee 🥺','You’re curious, I know 😏','Nice try 😂'],r:'Rough days are just chapters, not your whole story, Saima. And yours is a beautiful one 🌸'},
 {q:'Do you believe you’re stronger than you think? 💪',y:'Maybe… yes 🌷',n:['Hmm, think again 🤨','The button disagrees 😂','Can’t catch me 😝'],r:'“Hard days don’t last. Girls like you do.” 🌸'},
-{q:'Promise to smile again before today ends? 🤞',y:'I promise 💗',n:['Pinky promise needed 🥺','Don’t make me beg 😭','Too slow 😝'],r:'Deal. I’ll hold you to that 😌'},
+{q:'Wanna hear a tiny secret? 🤫',y:'Tell me 👂',n:['Shhh… just say yes 🤫','Don’t you trust me? 🥺','Nope, try again 😜'],r:'Every time you smile, a flower somewhere blooms. (Science. Probably 🌷)'},
+{q:'Is it okay to eat chocolate for dinner today? 🍫',y:'Absolutely 😋',n:['Think about it again 🍫','Chocolate disagrees 😤','Nope, wrong 😝'],r:'Official permission granted. Bad days get dessert first 🍫'},
+{q:'Will you drink some water and rest a little? 💧',y:'Yes, boss 😌',n:['Your body says please 🥺','Hydration is not optional 😤','Too slow 😝'],r:'Proud of you. Take care of yourself, okay? You matter 💗'},
+{q:'Do you know what cherry blossoms mean? 🌸',y:'Tell me 🌸',n:['Come on, be curious 🥺','Petals say yes 😜','Almost 😝'],r:'They bloom again after the coldest winter. Just like you will 🌸'},
+{q:'Promise to smile again before today ends? 🤞',y:'I promise 💗',n:['Pinky promise needed 🥺','Don’t make me beg 😭','Can’t catch me 😝'],r:'Deal. I’ll hold you to that 😌'},
 {q:'Last one… do you know you’re loved? 🥺',y:'Yes, I do 😌',n:['Wrong answer 🙈','Ahem. Try again 😤','Still no? Impossible 😂'],r:null}
 ];
+var BP=[[158,249],[209,232],[245,282],[139,323],[257,257],[173,287],[208,278],[141,210],[208,169],[275,217],[97,289],[306,301]];
+var MB=[[40,440,.8],[360,440,.8],[90,478,.65],[310,478,.65]],mbi=0;
+function grow(k){
+seed=100+k*17;
+var b=BP[k%BP.length],side=b[0]<200?-1:1,a=(-90+side*(25+rnd()*55))*Math.PI/180,L=48+rnd()*24;
+var ex=Math.max(20,Math.min(380,b[0]+L*Math.cos(a))),ey=Math.max(70,Math.min(370,b[1]+L*Math.sin(a)));
+var cx=(b[0]+ex)/2,cy=(b[1]+ey)/2-12;
+el('path',{d:'M'+b[0]+' '+b[1]+'Q'+cx+' '+cy+' '+ex+' '+ey,'class':'stem','stroke-width':3});
+var mx=.25*b[0]+.5*cx+.25*ex,my=.25*b[1]+.5*cy+.25*ey;
+flower(mx,my,.7,k+1,.9);flower(ex,ey,.85,k,.6);flower(ex+side*16,ey+12,.62,k+1,1.1);
+var l=el('ellipse',{cx:mx,cy:my+8,rx:8,ry:3.5,fill:'#a3c98f','class':'leaf',transform:'rotate('+(side*-25)+' '+mx+' '+(my+8)+')'});l.style.animationDelay='.8s';
+}
+function mini(){
+var m=MB[mbi++%MB.length],g=el('g',{transform:'translate('+m[0]+' '+m[1]+') scale('+m[2]+')'});
+var P=[[-22,-62],[0,-82],[22,-60]];
+P.forEach(function(q,i){var st=el('path',{d:'M0 0Q'+(q[0]/2)+' -30 '+q[0]+' '+q[1],'class':'stem','stroke-width':4},g);st.style.animationDelay=(i*.15)+'s'});
+var w=el('g',{'class':'wrap'},g);
+el('path',{d:'M-26 -8Q0 6 26 -8L12 40L-12 40Z',fill:'#e9d3b8'},w);
+el('path',{d:'M-26 -8L0 8L-12 40Z',fill:'#cfae88',opacity:.6},w);
+el('path',{d:'M-14 12Q0 20 14 12L12 20Q0 28 -12 20Z',fill:'#ff9fbe'},w);
+P.forEach(function(q,i){flower(q[0],q[1],1,i+mbi,.6+i*.2,g)});
+}
+function setMeter(i){var pc=Math.round((i+1)/Q.length*100);document.getElementById('mf').style.width=pc+'%';document.getElementById('mp').textContent=pc+'%'+(pc===100?' 🎉':'')}
 function showQ(i){
-var q=Q[i];fin.classList.remove('on');
+var q=Q[i];document.getElementById('meter').classList.add('on');fin.classList.remove('on');
 setTimeout(function(){
 fin.innerHTML='<p>'+q.q+'</p><div class="btns"><button class="btn yes" id="yy">'+q.y+'</button><button class="btn no" id="nn">No</button></div>';
 var yy=document.getElementById('yy'),nn=document.getElementById('nn');
 runaway(nn,yy,q.n);
 yy.addEventListener('click',function(){
-nn.remove();fl(['💗','🌸','✨'],14);
+nn.remove();fl(['💗','🌸','✨','💐'],16);grow(i);setMeter(i);if(i>0&&i%2===0)mini();
 if(i<Q.length-1){fin.innerHTML='<p class="rep">'+q.r+'</p>';setTimeout(function(){showQ(i+1)},3800)}
 else finish();
 });
@@ -237,9 +269,9 @@ fin.classList.add('on');
 },i?1000:0);
 }
 function finish(){
-ov.classList.add('done');fl(['💗','🌸','✨','💖','🎉'],50);fin.classList.remove('on');
+ov.classList.add('done');for(var k=0;k<5;k++)grow(30+k);fl(['💗','🌸','✨','💖','🎉','💐'],60);fin.classList.remove('on');
 setTimeout(function(){
-fin.innerHTML='<div class="cert"><div class="ct">🏆 Official Certificate 🏆</div><div>This certifies that</div><div class="nm cn">Saima</div><div>is officially the <b>sweetest</b>, <b>strongest</b> &amp; <b>smiliest</b> person around. Bad days are no match for her. Valid forever 💗</div></div><div class="btns"><button class="btn yes" id="rp">Watch again 🌸</button></div>';
+fin.innerHTML='<div class="cert"><div class="ct">🏆 Official Certificate 🏆</div><div>This certifies that</div><div class="nm cn">Saima</div><div>is officially the <b>sweetest</b>, <b>strongest</b> &amp; <b>smiliest</b> person around. Bad days are no match for her. Valid forever 💗</div><div>Smile meter: <b>100%</b> ✅</div></div><div class="btns"><button class="btn yes" id="rp">Watch again 🌸</button></div>';
 document.getElementById('rp').addEventListener('click',function(){location.reload()});
 fin.classList.add('on');
 },1000);
